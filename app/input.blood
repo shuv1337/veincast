@@ -23,7 +23,7 @@ pub struct Input {
 /// What the main loop does after an event.
 pub enum Next { Nothing, Redraw, ToggleBars, Quit }
 
-pub struct Context { pub control: bool, pub share_clipboard: bool }
+pub struct Context { pub control: bool, pub share_clipboard: bool, pub tv: bool }
 
 /// The only way out to the device. It keeps count of what is down, and an end without a start stays here.
 priv fn Input.send(mut i: Input, out: std.sync.Channel<std.bytes.Bytes>, m: veincast.control.Message) {
@@ -121,7 +121,7 @@ priv fn Input.key(mut i: Input, e: sdl.Event, mut s: veincast.screen.Screen, c: 
     // The device's own paste takes the text from its clipboard, so that has to have ours first.
     if c.share_clipboard && ctrl && key == 118 && down && !repeat && mods & veincast.keys.SHIFT == 0 { i.send(out, .SetClipboard { text: sdl.clipboard_text(), paste: false }) }
     i.repeats = if repeat { i.repeats + 1 } else { 0 }
-    if veincast.keys.android_code(key, mods) is .Some(code) { i.send(out, .Key { action: action_of(down), code, repeat: i.repeats, meta: veincast.keys.meta(mods) }) }
+    if veincast.keys.android_code_for(key, mods, c.tv) is .Some(code) { i.send(out, .Key { action: action_of(down), code, repeat: i.repeats, meta: veincast.keys.meta(mods) }) }
     .Nothing
 }
 

@@ -128,10 +128,16 @@ final class Screen {
     }
 
     void key(int code) throws Agent.Trouble {
+        key(code, false);
+    }
+
+    void key(int code, boolean tv) throws Agent.Trouble {
+        int source = tv && code >= KeyEvent.KEYCODE_DPAD_UP && code <= KeyEvent.KEYCODE_DPAD_CENTER
+                ? InputDevice.SOURCE_DPAD : InputDevice.SOURCE_KEYBOARD;
         long start = SystemClock.uptimeMillis();
         for (int action : new int[] {KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
             send(new KeyEvent(start, SystemClock.uptimeMillis(), action, code, 0, 0,
-                    KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD));
+                    KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, source));
         }
     }
 

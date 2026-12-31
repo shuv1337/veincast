@@ -32,17 +32,25 @@ public final class Agent {
 
     private final Host host;
     private final Commands phone;
+    private final boolean tv;
     private Background background;
     private Commands behind;
 
-    private Agent(Host host) {
+    private Agent(Host host) throws IOException {
         this.host = host;
-        phone = new Commands(new Screen(host, null));
+        tv = Launchers.isTv(
+                Screen.call("pm", "has-feature", "android.software.leanback"),
+                Screen.call("pm", "has-feature", "android.hardware.type.television"));
+        phone = new Commands(new Screen(host, null), tv);
     }
 
     private byte[] run(String[] args) throws Exception {
         String command = args[2];
-        if (args[1].equals("1") || command.equals("apps")) {
+        boolean explicitReal = args[1].equals("1");
+        if (Launchers.requiresRealDisplay(tv, explicitReal, command)) {
+            throw new Trouble("Android TV requires --phone for its real display: virtual displays are unsupported");
+        }
+        if (explicitReal || command.equals("apps")) {
             return phone.run(args);
         }
         if (command.equals("close")) {
@@ -58,7 +66,7 @@ public final class Agent {
                 throw new Trouble("nothing is open in the background: begin with open, or use --phone for the phone's own screen");
             }
             background = new Background(host);
-            behind = new Commands(new Screen(host, background));
+            behind = new Commands(new Screen(host, background), false);
         }
         return behind.run(args);
     }
@@ -79,7 +87,8 @@ public final class Agent {
         Thread idle = new Thread(Agent::leaveWhenIdle);
         idle.setDaemon(true);
         idle.start();
-        Thread main = new Thread(() -> serve(server, version, new Agent(host)));
+        Agent agent = new Agent(host);
+        Thread main = new Thread(() -> serve(server, version, agent));
         main.start();
         Looper.loop();
     }

@@ -164,7 +164,7 @@ priv fn open_with(o: Options, outbox: std.sync.Channel<std.bytes.Bytes>) {
 /// The main thread: SDL wants its window and events there.
 priv fn watch(o: Options, about: std.sync.Mutex<About>, card: std.sync.Mutex<veincast.video.Card>, mailbox: std.sync.Mutex<veincast.video.Mailbox>, copied: std.sync.Mutex<Option<str>>, outbox: std.sync.Channel<std.bytes.Bytes>, looks: std.sync.Channel<()>, asks: std.sync.Channel<veincast.desk.Ask>, signals: Result<std.sys.SignalWatcher, std.sys.IoError>) needs { sdl.Sdl, gpu.Vk, std.sys.Stdio, std.sys.Env, std.sys.Signals } fails { veincast.screen.NoWindow } {
     open_with(o, outbox)
-    let context = veincast.input.Context { control: !o.no_control, share_clipboard: !o.no_clipboard_autosync }
+    let context = veincast.input.Context { control: !o.no_control, share_clipboard: !o.no_clipboard_autosync, tv: o.tv }
     let input = veincast.input.Input {}
     let frame = veincast.video.Frame.new()
     let bars = veincast.bars.Bars { keep: o.keep_bars }

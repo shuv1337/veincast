@@ -187,3 +187,49 @@ What came from third parties keeps its original license, with the credits in [`N
 - The program looks for `adb` in `~/Android/Sdk/platform-tools`. For another path, use `$ADB`.
 - SDL3 from the system. Blood warns that Clang 23.1.5 has a vectorization bug at `-O2`; the comparison with FFmpeg showed no problem.
 - References: `blood guide` and `blood guide std`.
+
+## Android TV / Google TV (fork)
+
+This compatible fork adds TV remote navigation and TV app discovery. The
+client still uses ADB rather than Google Cast. Use an already-authorized ADB
+transport, and always specify one serial if multiple devices are attached.
+Do not restart ADB or connect a second client to a TV managed by Home
+Assistant's Android TV ADB integration.
+
+Start with a watch-only session, if the TV is already awake and idle:
+
+```sh
+veincast -s SERIAL --tv --no-control --no-audio --no-clipboard-autosync --max-size 1920
+```
+
+For active control, omit `--no-control` only when the owner is ready. With
+`--tv`, Enter and keypad Enter select the focused item (DPAD_CENTER), Escape
+goes back, and the arrow keys move focus. Modified keys keep their keyboard
+meaning, and phone mode is unchanged. Existing Alt/Super shortcuts still work.
+
+The agent detects Android TV by the Leanback or television feature. It
+requires explicit `--phone` on TV screen operations, because virtual displays
+can move apps away from the user's TV and have not been qualified on TV.
+`apps` includes TV-specific Leanback launcher packages as well as ordinary
+launcher packages; `open --phone` prefers the TV entry activity, then falls
+back to ordinary launcher if necessary.
+
+```sh
+export ANDROID_SERIAL=SERIAL
+veincast agent apps
+veincast agent snapshot --phone
+veincast agent key --phone KEYCODE_DPAD_RIGHT -s
+veincast agent key --phone KEYCODE_DPAD_CENTER -s
+veincast agent key --phone KEYCODE_BACK -s
+```
+
+Use D-pad navigation rather than touchscreen taps on TV apps; protected
+content may be black, as on scrcpy. On a paired TV, do not use `--tcpip` to
+switch or reconfigure debugging. The real-display agent is visible to anyone
+watching the TV. See [fork boundary](FORK.md).
+
+### Fork regression check
+With the pinned Blood toolchain, JDK and Android SDK 36/build-tools 36.0.0:
+```sh
+sh tests/check-tv.sh
+```

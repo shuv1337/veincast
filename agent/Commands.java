@@ -19,10 +19,12 @@ final class Commands {
 
     private final Screen screen;
     private final Snapshot snapshot;
+    private final boolean tv;
     private long acted = -STEADY_MS;
 
-    Commands(Screen screen) {
+    Commands(Screen screen, boolean tv) {
         this.screen = screen;
+        this.tv = tv;
         this.snapshot = new Snapshot(screen);
     }
 
@@ -40,7 +42,7 @@ final class Commands {
                 type(a[3], a[4], yes(a[5]), yes(a[6]));
                 break;
             case "key":
-                screen.key(code(a[3]));
+                screen.key(code(a[3]), tv);
                 break;
             case "scroll":
                 scroll(a[3], a[4]);
@@ -203,10 +205,15 @@ final class Commands {
         if (what.contains(":")) {
             said = Screen.call("am", "start", "-W", "--display", "" + screen.id, "-a", "android.intent.action.VIEW", "-d", what);
         } else {
-            String[] found = Screen.call("cmd", "package", "resolve-activity", "--brief",
-                    "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", what).split("\n");
-            String activity = found[found.length - 1].trim();
-            if (!activity.startsWith(what + "/")) {
+            String activity = "";
+            for (String category : Launchers.categories(tv)) {
+                activity = Launchers.resolve(what, Screen.call("cmd", "package", "resolve-activity", "--brief",
+                        "-a", "android.intent.action.MAIN", "-c", category, what));
+                if (!activity.isEmpty()) {
+                    break;
+                }
+            }
+            if (activity.isEmpty()) {
                 throw new Agent.Trouble("no app " + what + ": see veincast agent apps");
             }
             said = Screen.call("am", "start", "-W", "--display", "" + screen.id, "-n", activity);
@@ -224,18 +231,14 @@ final class Commands {
         }
     }
 
-    private static String apps() throws Exception {
-        StringBuilder out = new StringBuilder();
-        String said = Screen.call("cmd", "package", "query-activities", "--brief",
-                "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER");
-        for (String line : new java.util.TreeSet<>(java.util.Arrays.asList(said.split("\n")))) {
-            int end = line.indexOf('/');
-            String name = end < 0 ? "" : line.substring(0, end).trim() + "\n";
-            if (out.indexOf(name) < 0) {
-                out.append(name);
-            }
+    private String apps() throws Exception {
+        String[] categories = Launchers.categories(tv);
+        String[] results = new String[categories.length];
+        for (int i = 0; i < categories.length; i++) {
+            results[i] = Screen.call("cmd", "package", "query-activities", "--brief",
+                    "-a", "android.intent.action.MAIN", "-c", categories[i]);
         }
-        return out.toString();
+        return Launchers.packages(results);
     }
 
     /** Without a text, until the screen is quiet. */

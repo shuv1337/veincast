@@ -3,6 +3,7 @@ namespace veincast.keys
 
 pub const HOME: u32 = 3
 pub const BACK: u32 = 4
+pub const DPAD_CENTER: u32 = 23
 pub const VOLUME_UP: u32 = 24
 pub const VOLUME_DOWN: u32 = 25
 pub const POWER: u32 = 26
@@ -26,6 +27,16 @@ pub const K_BACKSPACE: u32 = 8
 /// Left Alt and Super start shortcuts, as in scrcpy.
 pub const SHORTCUT: u32 = LEFT_ALT | GUI
 pub fn is_shortcut_key(key: u32) -> bool { key == 0x4000_00e2 || key == 0x4000_00e3 || key == 0x4000_00e7 }
+
+/// TV remotes select the focused item with DPAD_CENTER, not keyboard ENTER.
+/// Modified keystrokes and phone mode retain the original keyboard behavior.
+pub fn android_code_for(key: u32, mods: u32, tv: bool) -> Option<u32> {
+    if tv && mods & (SHIFT | CTRL | ALT | GUI) == 0 {
+        if key == 0x0d || key == 0x4000_0058 { return .Some(DPAD_CENTER) }
+        if key == 0x1b { return .Some(BACK) }
+    }
+    android_code(key, mods)
+}
 
 /// The Android key for an SDL key, if it goes as a key and not as text.
 pub fn android_code(key: u32, mods: u32) -> Option<u32> {

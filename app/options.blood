@@ -44,6 +44,8 @@ pub struct Options {
     @cli.Command(section: "Audio", last_wins: true, default: "50", value_name: "MS", help: "How much sound to keep in reserve (default: 50)")
     pub audio_buffer: u64,
 
+    @cli.Command(section: "Control", help: "TV remote keys: Enter selects the focused item, Escape goes back")
+    pub tv: bool,
     @cli.Command(short: "n", section: "Control", help: "Only watch: send no input")
     pub no_control: bool,
     @cli.Command(section: "Control", last_wins: true, value_name: "PACKAGE", help: "Start this app")

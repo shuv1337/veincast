@@ -1,0 +1,27 @@
+namespace veincast.keys
+
+test "TV Enter and keypad Enter send D-pad center" {
+    assert android_code_for(0x0d, 0, true) is .Some(23)
+    assert android_code_for(0x4000_0058, 0, true) is .Some(23)
+}
+
+test "TV Escape returns Back; arrows still navigate" {
+    assert android_code_for(0x1b, 0, true) is .Some(4)
+    assert android_code_for(K_UP, 0, true) is .Some(19)
+    assert android_code_for(K_DOWN, 0, true) is .Some(20)
+    assert android_code_for(K_LEFT, 0, true) is .Some(21)
+    assert android_code_for(K_RIGHT, 0, true) is .Some(22)
+}
+
+test "phone Enter and Escape unchanged" {
+    assert android_code_for(0x0d, 0, false) is .Some(66)
+    assert android_code_for(0x4000_0058, 0, false) is .Some(160)
+    assert android_code_for(0x1b, 0, false) is .Some(111)
+}
+
+test "TV modified Enter preserves keyboard behavior" {
+    assert android_code_for(0x0d, CTRL, true) is .Some(66)
+    assert android_code_for(0x0d, SHIFT, true) is .Some(66)
+    assert android_code_for(0x4000_0058, SHIFT, true) is .Some(160)
+    assert android_code_for(0x61, 0, true) is .Some(29)
+}

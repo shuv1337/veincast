@@ -233,3 +233,33 @@ With the pinned Blood toolchain, JDK and Android SDK 36/build-tools 36.0.0:
 ```sh
 sh tests/check-tv.sh
 ```
+
+### User-local desktop launcher
+
+The fork includes a Linux desktop launcher that only offers existing authorized
+ADB connections. It does not pair or connect devices itself. The optional
+Basement TV mode is an exact identity match with a privately configured address;
+never substitute a different device when the TV is unavailable.
+
+Build a commit-addressed archive:
+```sh
+BLOOD=/path/to/blood-0.0.28 tools/package-local.sh
+```
+Extract the archive under a user-owned directory. Its `bin/veincast` locates
+both bundled server files relative to itself. The sibling
+`bin/veincast-launch` opens the authorized-device selector (requires Python,
+ADB and Zenity). It launches with audio and clipboard sharing disabled; the
+CLI's defaults are unchanged. Hyprland is optional for focusing existing
+windows.
+
+For a one-click TV shortcut, create a private
+`~/.config/veincast/basement.json` containing the previously verified
+`{"instance":"adb-EXACT-IDENTITY","ip":"192.0.2.10"}`, replacing both
+example values locally. Run `bin/veincast-launch --basement`, or use the
+same command in a user desktop entry. The launcher requires the exact
+identity/address advertised by ADB mDNS and an existing authorized transport.
+Verify resolution without launching or focusing anything:
+```sh
+bin/veincast-launch --basement --dry-run
+```
+Run `python tests/test-paired-launch.py` for resolver fixtures.

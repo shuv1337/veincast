@@ -1,5 +1,6 @@
 import importlib.util
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("paired", Path(__file__).resolve().parents[1] / "tools" / "paired-launch.py")
@@ -44,6 +45,20 @@ class ResolverTests(unittest.TestCase):
     def test_moved_identity_refused(self):
         with self.assertRaises(m.LaunchError):
             m.resolve_den(self.cfg, {self.other: "TV"}, {self.alias: {self.other}})
+
+    def test_existing_session_focuses_exact_pid_only(self):
+        clients = '[{"pid":123,"address":"0x123"},{"pid":456,"address":"0x456"}]'
+        with patch.object(m, "own_processes", return_value=[(123, self.ip), (456, self.other)]), \
+             patch.object(m, "output", return_value=clients), \
+             patch.object(m.subprocess, "run") as run:
+            self.assertTrue(m.existing_session({self.ip}, False))
+            run.assert_called_once_with(["hyprctl", "dispatch", "focuswindow", "address:0x123"],
+                                        check=True, capture_output=True, timeout=5)
+
+    def test_unknown_running_session_fails_closed(self):
+        with patch.object(m, "own_processes", return_value=[(123, None)]):
+            with self.assertRaises(m.LaunchError):
+                m.existing_session({self.ip}, False)
 
     def test_actual_flags_are_explicit_and_no_connect(self):
         cmd = m.argv(self.ip, True, "/fixture/veincast")
